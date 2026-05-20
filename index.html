@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Kasir Mini Market</title>
+    <style>
+        /* --- CSS: Mengatur Tampilan Supaya Menarik dan Rapi --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f4f6f9;
+            color: #333;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .container {
+                grid-template-columns: 3fr 2fr;
+            }
+        }
+
+        h1 {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .panel {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            color: #34495e;
+            font-size: 1.2rem;
+        }
+
+        /* Grid Produk */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .product-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #fff;
+        }
+
+        .product-card:hover:not(.disabled) {
+            border-color: #3498db;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.1);
+        }
+
+        .product-card.disabled {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .product-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .product-price {
+            color: #2ecc71;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+
+        .product-stock {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+        }
+
+        /* Keranjang & Perhitungan */
+        .cart-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .cart-table th, .cart-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.9rem;
+        }
+
+        .cart-table th {
+            background-color: #f8fafc;
+            color: #64748b;
+        }
+
+        .calc-group {
+            margin-bottom: 15px;
+        }
+
+        .calc-label {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .calc-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .input-bayar {
+            width: 100%;
+            padding: 10px;
+            font-size: 1.1rem;
+            border: 2px solid #cbd5e1;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        .input-bayar:focus {
+            border-color: #3498db;
+        }
+
+        .error-msg {
+            color: #e74c3c;
+            font-size: 0.85rem;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .btn-reset {
+            width: 100%;
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 15px;
+        }
+
+        .btn-reset:hover {
+            background-color: #c0392b;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🏪 Mini Market Cashier</h1>
+
+        <!-- Panel Kiri: Daftar Produk -->
+        <div class="panel">
+            <h2>Daftar Produk (Klik untuk Membeli)</h2>
+            <div class="product-grid" id="productGrid"></div>
+        </div>
+
+        <!-- Panel Kanan: Keranjang & Pembayaran -->
+        <div class="panel">
+            <h2>Keranjang Belanja</h2>
+            <table class="cart-table">
+                <thead>
+                    <tr>
+                        <th>Barang</th>
+                        <th>Qty</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody id="cartItems">
+                    <!-- Item keranjang akan muncul di sini secara dinamis -->
+                </tbody>
+            </table>
+
+            <div class="calc-group">
+                <span class="calc-label">Total Belanja:</span>
+                <div class="calc-value" id="totalBelanja">Rp 0</div>
+            </div>
+
+            <div class="calc-group">
+                <label class="calc-label" for="uangBayar">Uang Pembayaran (Rp):</label>
+                <input type="number" id="uangBayar" class="input-bayar" placeholder="Masukkan jumlah uang..." min="0">
+                <div class="error-msg" id="errorMsg">Uang pembayaran kurang!</div>
+            </div>
+
+            <div class="calc-group">
+                <span class="calc-label">Uang Kembalian:</span>
+                <div class="calc-value" style="color: #2ecc71;" id="uangKembalian">Rp 0</div>
+            </div>
+
+            <button class="btn-reset" onclick="resetTransaksi()">Reset Transaksi</button>
+        </div>
+    </div>
+
+    <script>
+        /* --- JAVASCRIPT: Logika Aplikasi Kasir --- */
+
+        // Data awal produk (Stok akan berubah secara real-time di memori browser)
+        const produkAwal = [
+            { id: 1, nama: 'Kopi Susu', harga: 5000, stok: 10 },
+            { id: 2, nama: 'Mie Instan', harga: 3500, stok: 15 },
+            { id: 3, nama: 'Roti Tawar', harga: 8000, stok: 5 },
+            { id: 4, nama: 'Susu Kotak', harga: 10000, stok: 8 },
+            { id: 5, nama: 'Air Mineral', harga: 3000, stok: 20 }
+        ];
+
+        // Menyalin data awal ke variabel aktif
+        let daftarProduk = JSON.parse(JSON.stringify(produkAwal));
+        let keranjang = [];
+        let totalHarga = 0;
+
+        // Fungsi format angka ke Rupiah
+        function formatRupiah(angka) {
+            return 'Rp ' + angka.toLocaleString('id-ID');
+        }
+
+        // Fungsi untuk menampilkan produk ke layar
+        function renderProduk() {
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = ''; // Kosongkan grid terlebih dahulu
+
+            daftarProduk.forEach(produk => {
+                const isHabis = produk.stok === 0;
+                const card = document.createElement('div');
+                card.className = `product-card ${isHabis ? 'disabled' : ''}`;
+                
+                // Jika stok masih ada, berikan fungsi klik
+                if (!isHabis) {
+                    card.onclick = () => tambahKeKeranjang(produk.id);
+                }
+
+                card.innerHTML = `
+                    <div class="product-name">${produk.nama}</div>
+                    <div class="product-price">${formatRupiah(produk.harga)}</div>
+                    <div class="product-stock">Stok: ${isHabis ? 'HABIS' : produk.stok}</div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Fungsi saat produk diklik
+        function tambahKeKeranjang(id) {
+            const produk = daftarProduk.find(p => p.id === id);
+            
+            if (produk && produk.stok > 0) {
+                // Kurangi stok produk secara real-time
+                produk.stok--;
+
+                // Cek apakah barang sudah ada di keranjang
+                const itemKeranjang = keranjang.find(item => item.id === id);
+                if (itemKeranjang) {
+                    itemKeranjang.qty++;
+                    itemKeranjang.subtotal += produk.harga;
+                } else {
+                    keranjang.push({
+                        id: produk.id,
+                        nama: produk.nama,
+                        harga: produk.harga,
+                        qty: 1,
+                        subtotal: produk.harga
+                    });
+                }
+
+                // Perbarui tampilan HTML
+                renderProduk();
+                updateKeranjangUI();
+            }
+        }
+
+        // Fungsi memperbarui tampilan tabel keranjang & kalkulator otomatis
+        function updateKeranjangUI() {
+            const tbody = document.getElementById('cartItems');
+            tbody.innerHTML = '';
+
+            totalHarga = 0;
+
+            keranjang.forEach(item => {
+                totalHarga += item.subtotal;
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.nama}</td>
+                    <td>${item.qty}x</td>
+                    <td>${formatRupiah(item.subtotal)}</td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            document.getElementById('totalBelanja').innerText = formatRupiah(totalHarga);
+            hitungKembalian(); // Hitung ulang kembalian jika isi keranjang berubah
+        }
+
+        // Fungsi kalkulator otomatis hitung kembalian
+        function hitungKembalian() {
+            const inputBayar = document.getElementById('uangBayar').value;
+            const uangBayar = parseFloat(inputBayar) || 0;
+            const errorMsg = document.getElementById('errorMsg');
+            const txtKembalian = document.getElementById('uangKembalian');
+
+            // Jika belum ada belanjaan dan belum ada uang, normalkan tampilan
+            if (totalHarga === 0 && uangBayar === 0) {
+                txtKembalian.innerText = formatRupiah(0);
+                errorMsg.style.display = 'none';
+                return;
+            }
+
+            if (uangBayar < totalHarga) {
+                // Jika uang kurang
+                errorMsg.style.display = 'block';
+                txtKembalian.innerText = formatRupiah(0);
+                txtKembalian.style.color = '#e74c3c';
+            } else {
+                // Jika uang cukup / pas
+                errorMsg.style.display = 'none';
+                const kembalian = uangBayar - totalHarga;
+                txtKembalian.innerText = formatRupiah(kembalian);
+                txtKembalian.style.color = '#2ecc71';
+            }
+        }
+
+        // Fungsi tombol reset transaksi
+        function resetTransaksi() {
+            daftarProduk = JSON.parse(JSON.stringify(produkAwal));
+            keranjang = [];
+            totalHarga = 0;
+            document.getElementById('uangBayar').value = '';
+            
+            renderProduk();
+            updateKeranjangUI();
+        }
+
+        // Dengarkan ketikan user pada input pembayaran secara langsung (real-time)
+        document.getElementById('uangBayar').addEventListener('input', hitungKembalian);
+
+        // Jalankan fungsi render produk pertama kali saat halaman dimuat
+        renderProduk();
+    </script>
+</body>
+</html>
